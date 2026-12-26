@@ -1,17 +1,23 @@
 
-name: Build BandoBoyz
+name: Bando Boyz - Fabric 1.21.11 Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Compile BandoBoyz
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -19,18 +25,35 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Build BandoBoyz
-        run: gradle --no-daemon build
+      - name: Check Project Files
+        run: |
+          echo "Checking BandoBoyz project..."
+          ls -la
+          ls -la BandoBoyz
+          test -f BandoBoyz/build.gradle
+          test -f BandoBoyz/settings.gradle
 
-      - name: Upload JAR
+      - name: Build Fabric Mod
+        run: |
+          gradle -p BandoBoyz --no-daemon clean build
+
+      - name: Verify JAR
+        run: |
+          ls -lh BandoBoyz/build/libs/
+          test -f BandoBoyz/build/libs/BandoBoyz.jar
+          jar tf BandoBoyz/build/libs/BandoBoyz.jar
+
+      - name: Upload BandoBoyz JAR
         uses: actions/upload-artifact@v4
         with:
-          name: BandoBoyz
-          path: build/libs/BandoBoyz.jar
+          name: BandoBoyz-Fabric-1.21.11
+          path: BandoBoyz/build/libs/BandoBoyz.jar
           if-no-files-found: error
+          retention-days: 14
